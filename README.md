@@ -1,37 +1,53 @@
-# ATS Resume Expert
+# Future Gate
 
-## Overview
+Future Gate is a training and internship platform built as a university graduation project. Students take courses, sit timed assessments, build a CV and apply to internships. Companies post opportunities and review applicants. Admins manage courses, internships and user profiles.
 
-ATS Resume Expert is a Streamlit web application that leverages Google's generative AI model to analyze resumes. The application provides valuable insights for Human Resource Managers, experts, and ATS scanners. It offers functionalities such as reviewing resumes against job descriptions, suggesting skill improvements, and calculating a percentage match.
+This repository holds the Flutter client and the Python services that score a CV against a job description.
 
-## Features
+## What is in here
 
-- **Tell Me About the Resume:** Analyzes the resume against a provided job description and provides an evaluation.
+Flutter client (Dart), at the repo root: `main.dart`, `Student Screens/`, `Company Screens/`, `Adminscreens/`, `services/`, `firebase_options.dart`.
 
-- **How Can I Improve My Skills:** For HR experts with extensive experience, the app offers advice on skill improvement based on resume analysis.
+- Email, Google and Facebook sign-in through Firebase Auth
+- Student area: onboarding, courses and roadmaps, timed assessments with results, CV builder and CV upload, internship details with an apply flow, an in-app assistant
+- Company area: post an opportunity, list applicants, open applicant CVs, an analysis page, application history
+- Admin area: add courses, internships and admins, overview with charts, manage student and company profiles
+- Data in Cloud Firestore and Firebase Storage, uploaded files in Supabase Storage, push notifications through OneSignal
 
-- **Percentage Match:** Calculates the percentage match between the resume and the job description for skilled ATS scanners.
+Python services (Flask):
 
-## Getting Started
+| File | What it does |
+| --- | --- |
+| `app.py` | `POST /process` takes a job description (`input_text`) and a CV file, renders the first PDF page to an image and sends it to Gemini 1.5 Flash with a prompt asking for an ATS match percentage and the missing keywords. Returns `{"result": ...}`. Listens on port 8501. |
+| `server.py` | `POST /submit` takes a CV upload and a job description, stores the file in a Supabase Storage bucket, sends the pair to the same model and parses the percentage out of the reply. Listens on port 5000. |
+| `Uploda Assessment .py` | One-off seeding script that writes quiz documents into the Firestore `Assessment` collection from a JSON list. |
 
-**1. Clone the repository:**
-   git clone https://github.com/ugundhar/ATS-Resume-Expert.git
+## Running it
 
-**2.Install dependencies:**
-   pip install -r requirements.txt
-   
-**3. Run the Streamlit app:**
-   streamlit run app.py
-**Usage**
-Enter the job description in the provided text area.
+Backend:
 
-Upload a resume (PDF) using the file uploader.
+```bash
+pip install -r requirements.txt   # Flask, google-generativeai, pdf2image, python-dotenv
+# pdf2image also needs Poppler installed on the machine
+export GOOGLE_API_KEY=...         # Gemini API key
+export SUPABASE_URL=...           # Supabase project URL
+export SUPABASE_KEY=...           # Supabase key
+python app.py                     # ATS scoring service on :8501
+python server.py                  # upload and scoring service on :5000
+```
 
-Click on the corresponding button to get insights based on your role (Tell Me About the Resume, How Can I Improve My Skills, Percentage Match).
+Flutter client:
 
-**Contributing**
-If you'd like to contribute to the project, feel free to submit a pull request.
+```bash
+# the Dart sources sit at the repo root; put them under lib/ first
+flutter pub get
+flutterfire configure              # generates your own lib/firebase_options.dart
+flutter run
+```
 
-**License**
-This project is licensed under the MIT License.
+You need your own Firebase project, Gemini key and Supabase project; point the configuration at yours.
 
+## Notes
+
+- `server.py` renders `templates/index.html` for its `/` route, and that template is not in the repository, so the upload page is not runnable as committed. The `/submit` endpoint itself is.
+- Built as a graduation project. The Flutter client is the most complete part of it.
